@@ -1,10 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { asHttpUrl, describeFetchError, fileNameFromUrl, mixedContentProblem } from './url-fetch';
+import { asHttpUrl, describeFetchError, displayUrl, fileNameFromUrl, mixedContentProblem } from './url-fetch';
 
 describe('url-fetch', () => {
   it('recognises a single http(s) URL', () => {
     expect(asHttpUrl('  https://api.example.com/v1/items?x=1 \n')?.href).toBe('https://api.example.com/v1/items?x=1');
     expect(asHttpUrl('http://localhost:34942/odata/$metadata')?.host).toBe('localhost:34942');
+    expect(asHttpUrl("http://h/odata/X?$filter=not (a eq 'b')&$orderby=c desc, d")?.search).toBe(
+      "?$filter=not%20(a%20eq%20%27b%27)&$orderby=c%20desc,%20d",
+    );
   });
 
   it('ignores JSON, text with spaces and other schemes', () => {
@@ -12,6 +15,14 @@ describe('url-fetch', () => {
     expect(asHttpUrl('see https://x.dk')).toBeNull();
     expect(asHttpUrl('ftp://x.dk/a.json')).toBeNull();
     expect(asHttpUrl('"https://x.dk"')).toBeNull();
+    expect(asHttpUrl('https://x.dk\nhttps://y.dk')).toBeNull();
+  });
+
+  it('shows URLs readably, and round-trips them', () => {
+    const typed = "http://h/odata/X?$filter=not (a eq 'b')&$orderby=c desc, d";
+    expect(displayUrl(asHttpUrl(typed)!)).toBe(typed);
+    expect(asHttpUrl(displayUrl(asHttpUrl(typed)!))?.href).toBe(asHttpUrl(typed)?.href);
+    expect(displayUrl('https://x.dk/a%2Fb?q=%E0%A4%A')).toBe('https://x.dk/a%2Fb?q=%E0%A4%A');
   });
 
   it('derives a download name from the URL path', () => {

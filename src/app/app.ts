@@ -7,6 +7,7 @@ import {
   ElementRef,
   HostListener,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -50,7 +51,7 @@ import { FoldCommand, JsonNode } from './json-node';
 import { formatBytes, highlightChunks, parseJson, sortKeysDeep } from './json-utils';
 import { isBoolean, oneOf, persistedSignal } from './prefs';
 import { activeHeaders, isHeaderList, isValidHeaderName, isValidHeaderValue, RequestHeader } from './request-headers';
-import { asHttpUrl, describeFetchError, fileNameFromUrl, mixedContentProblem } from './url-fetch';
+import { asHttpUrl, describeFetchError, displayUrl, fileNameFromUrl, mixedContentProblem } from './url-fetch';
 import { ThemeMode, ThemeService } from './theme.service';
 import { UpdateService } from './update.service';
 
@@ -237,6 +238,28 @@ export class App {
   /** The URL the shown document was fetched from, if any. */
   protected readonly sourceUrl = computed(() => asHttpUrl(this.sourceName() ?? ''));
 
+  /** The editable URL in the input toolbar. Resets whenever a new document is shown. */
+  protected readonly urlDraft = linkedSignal(() => {
+    const url = this.sourceUrl();
+    return url ? displayUrl(url) : '';
+  });
+
+  /** Enter in the URL field: fetch the edited URL, keeping the current document until it arrives. */
+  protected fetchDraft(): void {
+    const url = asHttpUrl(this.urlDraft());
+    if (url) this.fetchUrl(url, { keepCurrent: true });
+    else this.fetchError.set('That is not an http(s) URL.');
+  }
+
+  /** Esc in the URL field: undo the edits (and don't let Esc do anything else). */
+  protected revertDraft(event: Event): void {
+    event.stopPropagation();
+    const url = this.sourceUrl();
+    this.urlDraft.set(url ? displayUrl(url) : '');
+    this.fetchError.set(null);
+    (event.target as HTMLInputElement).blur();
+  }
+
   /** Fetch again: the typed URL, or refresh the document that came from a URL. */
   protected refetch(): void {
     const typed = this.inputUrl();
@@ -421,7 +444,7 @@ export class App {
   protected fetchUrl(url: URL | null = this.inputUrl(), { keepCurrent = false } = {}): void {
     if (!url) return;
     if (!keepCurrent) {
-      this.setText(url.href);
+      this.setText(displayUrl(url));
       this.sourceName.set(null);
     }
     const blocked = mixedContentProblem(url);

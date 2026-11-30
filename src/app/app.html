@@ -124,12 +124,16 @@
       <section class="pane relative" [class.hidden]="maximized()" (dragenter)="onDragEnter($event)" (dragover)="onDragOver($event)"
         (dragleave)="onDragLeave()" (drop)="onDrop($event)">
         <div class="pane-toolbar">
-          <span class="pane-title">
-            Input
-            @if (sourceName()) {
-              <span class="font-normal text-slate-500" [title]="sourceName()">· {{ sourceName() }}</span>
-            }
-          </span>
+          <span class="pane-title shrink-0">Input</span>
+          @if (sourceUrl()) {
+            <input type="url" spellcheck="false" autocomplete="off" aria-label="Source URL"
+              class="min-w-0 flex-1 basis-48 rounded border border-transparent bg-transparent px-1.5 py-0.5 font-mono text-xs text-slate-600 outline-none hover:border-slate-300 focus:border-sky-500 dark:text-slate-400 dark:hover:border-slate-700"
+              title="Edit and press Enter to fetch · Esc to undo"
+              [value]="urlDraft()" (input)="urlDraft.set($any($event.target).value)"
+              (keydown.enter)="fetchDraft()" (keydown.escape)="revertDraft($event)" />
+          } @else if (sourceName()) {
+            <span class="min-w-0 truncate text-slate-500" [title]="sourceName()">· {{ sourceName() }}</span>
+          }
           @if (sourceUrl() && !fetching()) {
             <button type="button" class="btn-ghost -ml-1 shrink-0" (click)="refetch()" title="Fetch the URL again">
               <fa-icon [icon]="icons.faRotateRight" />
