@@ -1,9 +1,12 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 
-/** A single http(s) URL and nothing else (surrounding whitespace allowed), or null. */
+/**
+ * A single http(s) URL and nothing else (surrounding whitespace allowed), or null.
+ * Spaces inside the URL are allowed (e.g. OData `$filter=a eq 1`); `URL` encodes them.
+ */
 export const asHttpUrl = (text: string): URL | null => {
   const t = text.trim();
-  if (!/^https?:\/\/\S+$/i.test(t)) return null;
+  if (!/^https?:\/\/\S+[^\r\n]*$/i.test(t)) return null;
   try {
     return new URL(t);
   } catch {
