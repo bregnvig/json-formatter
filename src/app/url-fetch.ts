@@ -14,6 +14,16 @@ export const asHttpUrl = (text: string): URL | null => {
   }
 };
 
+/** A URL as a person would type it: percent-escapes like %20 decoded where that is safe. */
+export const displayUrl = (url: URL | string): string => {
+  const href = typeof url === 'string' ? url : url.href;
+  try {
+    return decodeURI(href);
+  } catch {
+    return href;
+  }
+};
+
 /** Requests to remote URLs give up after this long (applied by `timeoutInterceptor`). */
 export const FETCH_TIMEOUT_MS = 30_000;
 
